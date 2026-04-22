@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <title>Generator Data Tes — Olah Nilai Ijazah</title>
+    <style>
+        body { font-family: 'Inter', sans-serif; max-width: 700px; margin: 40px auto; padding: 0 20px; }
+        h2 { margin-bottom: 6px; }
+        p { color: #666; margin-bottom: 24px; }
+        .btn { padding: 12px 28px; border: none; border-radius: 8px; font-size: 15px; font-weight: 600; cursor: pointer; margin: 6px 4px; }
+        .btn-primary { background: #4a5fe0; color: white; }
+        .btn-secondary { background: #e8eaf4; color: #333; }
+        .info { margin-top: 20px; padding: 16px; background: #f5f6fa; border-radius: 8px; font-size: 14px; line-height: 1.8; }
+        .info strong { color: #4a5fe0; }
+    </style>
+    <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+</head>
+<body>
+    <h2>🧪 Generator Data Tes</h2>
+    <p>Generate file Excel sample untuk menguji aplikasi Olah Data Nilai Ijazah.</p>
+
+    <div>
+        <button class="btn btn-primary" onclick="generateSingle()">
+            Generate Mode: 1 File/Semester (6 file)
+        </button>
+        <button class="btn btn-secondary" onclick="generateMulti()">
+            Generate Mode: Per Kelas/Semester (24 file)
+        </button>
+    </div>
+
+    <div class="info" id="info"></div>
+
+    <script>
+    /**
+     * Simulasi realistis:
+     * - Semester 1-2: Kelas X A, X B, X C, X D (5 kelas)
+     * - Semester 3-4: Kelas XI A, XI B, XI C, XI D (reshuffle)
+     * - Semester 5-6: Kelas XII A, XII B, XII C, XII D
+     * - Beberapa siswa pindah kelas antar tingkat
+     */
+
+    const allStudents = [
+        'Ahmad Fauzi', 'Budi Santoso', 'Citra Dewi', 'Dimas Pratama',
+        'Eka Putri', 'Fajar Hidayat', 'Gita Permata', 'Hadi Nugroho',
+        'Intan Sari', 'Joko Widodo', 'Kiki Amalia', 'Lukman Hakim',
+        'Maya Anggraini', 'Nando Saputra', 'Olivia Rahma', 'Putra Wijaya',
+        'Qori Ananda', 'Rina Marlina', 'Sandi Pratama', 'Tika Wulandari',
+        'Umar Fadhil', 'Vina Oktaviani', 'Wahyu Setiawan', 'Xena Purnama',
+        'Yusuf Maulana', 'Zahra Nabila', 'Aldi Ramadhan', 'Bella Safitri',
+        'Cahyo Nugroho', 'Dewi Lestari', 'Eko Prasetyo', 'Fitri Nur Aini',
+        'Galih Pangestu', 'Hana Mustofa', 'Irfan Syahputra', 'Jasmine Azzahra',
+        'Kevin Mahendra', 'Laras Wati', 'Muhamad Rizky', 'Nina Suryani'
+    ];
+
+    const subjects = [
+        'Matematika', 'Bahasa Indonesia', 'Bahasa Inggris',
+        'Fisika', 'Kimia', 'Biologi', 'Sejarah',
+        'Pendidikan Agama', 'PKN', 'Seni Budaya',
+        'Penjasorkes', 'Prakarya', 'Kewirausahaan',
+        'Muatan Lokal', 'Bimbingan Konseling',
+        'Lintas Minat 1', 'Lintas Minat 2'
+    ];
+
+    const classLabels = ['A', 'B', 'C', 'D'];
+
+    // Assign students to classes with some reshuffling between levels
+    function assignClasses() {
+        const assignments = {}; // { studentName: { sem1: 'X A', ... sem6: 'XII D' } }
+        const shuffled = [...allStudents];
+
+        // Semester 1-2: X A-D
+        shuffle(shuffled);
+        const perClass = Math.ceil(shuffled.length / classLabels.length);
+        shuffled.forEach((name, i) => {
+            const cls = classLabels[Math.floor(i / perClass)] || classLabels[classLabels.length - 1];
+            assignments[name] = {
+                1: `X ${cls}`, 2: `X ${cls}`,
+            };
+        });
+
+        // Semester 3-4: XI A-D — reshuffle ~30% of students
+        const sem3Order = [...shuffled];
+        // Move ~30% students to different classes
+        for (let i = 0; i < Math.floor(sem3Order.length * 0.3); i++) {
+            const idx1 = Math.floor(Math.random() * sem3Order.length);
+            const idx2 = Math.floor(Math.random() * sem3Order.length);
+            [sem3Order[idx1], sem3Order[idx2]] = [sem3Order[idx2], sem3Order[idx1]];
+        }
+        sem3Order.forEach((name, i) => {
+            const cls = classLabels[Math.floor(i / perClass)] || classLabels[classLabels.length - 1];
+            assignments[name][3] = `XI ${cls}`;
+            assignments[name][4] = `XI ${cls}`;
+        });
+
+        // Semester 5-6: XII A-D — reshuffle ~20%
+        const sem5Order = [...sem3Order];
+        for (let i = 0; i < Math.floor(sem5Order.length * 0.2); i++) {
+            const idx1 = Math.floor(Math.random() * sem5Order.length);
+            const idx2 = Math.floor(Math.random() * sem5Order.length);
+            [sem5Order[idx1], sem5Order[idx2]] = [sem5Order[idx2], sem5Order[idx1]];
+        }
+        sem5Order.forEach((name, i) => {
+            const cls = classLabels[Math.floor(i / perClass)] || classLabels[classLabels.length - 1];
+            assignments[name][5] = `XII ${cls}`;
+            assignments[name][6] = `XII ${cls}`;
+        });
+
+        return assignments;
+    }
+
+    function shuffle(arr) {
+        for (let i = arr.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [arr[i], arr[j]] = [arr[j], arr[i]];
+        }
+    }
+
+    function randomGrade(min = 60, max = 100) {
+        return Math.round(min + Math.random() * (max - min));
+    }
+
+    // === Mode 1: 1 File per Semester (includes Kelas column) ===
+    function generateSingle() {
+        const assignments = assignClasses();
+        let fileCount = 0;
+
+        for (let sem = 1; sem <= 6; sem++) {
+            // Generate AoA (Array of Arrays) for Wide Format
+            const aoa = [
+                ['LEGER NILAI RAPOR SISWA TAHUN PELAJARAN 2024/2025 GANJIL'], // Row 1
+                ['SEKOLAH', ': SMA NEGERI 2 WATES'],                          // Row 2
+                ['SEMESTER', `: ${sem}`],                                     // Row 3
+                ['', '', '', '', 'MATA PELAJARAN']                            // Row 4
+            ];
+
+            const headers = ['NO', 'NAMA SISWA', 'NISN', 'NIS', 'KELAS'];
+            subjects.forEach(s => headers.push(s));                           // Row 5 header
+            aoa.push(headers);
+
+            let rowNum = 1;
+            for (const name of allStudents) {
+                const kelas = assignments[name][sem];
+                const rowData = [rowNum++, name, `00${Math.floor(Math.random()*100000000)}`, `${Math.floor(Math.random()*10000)}`, kelas];
+                for (const mapel of subjects) {
+                    rowData.push(randomGrade()); // Grade value
+                }
+                aoa.push(rowData);
+            }
+
+            const ws = XLSX.utils.aoa_to_sheet(aoa);
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, `Semester ${sem}`);
+            XLSX.writeFile(wb, `Semester_${sem}.xlsx`);
+            fileCount++;
+        }
+
+        document.getElementById('info').innerHTML = `
+            <strong>✓ ${fileCount} file berhasil digenerate! (Format LEGER / Melebar)</strong><br>
+            File: Semester_1.xlsx ... Semester_6.xlsx<br>
+            Satu baris mewakili 1 Siswa, dan MATA PELAJARAN berada pada banyak kolom ke kanan.<br>
+            Total: ${allStudents.length} baris/siswa dengan ${subjects.length} kolom mapel.
+        `;
+    }
+
+    // === Mode 2: File per Kelas per Semester ===
+    function generateMulti() {
+        const assignments = assignClasses();
+        let fileCount = 0;
+
+        for (let sem = 1; sem <= 6; sem++) {
+            const classBuckets = {};
+            for (const name of allStudents) {
+                const kelas = assignments[name][sem];
+                if (!classBuckets[kelas]) classBuckets[kelas] = [];
+                classBuckets[kelas].push(name);
+            }
+
+            for (const [kelas, students] of Object.entries(classBuckets)) {
+                const aoa = [
+                    ['LEGER NILAI RAPOR SISWA TAHUN PELAJARAN 2024/2025 GANJIL'], // Row 1
+                    ['SEKOLAH', ': SMA NEGERI 2 WATES'],                          // Row 2
+                    ['KELAS', `: ${kelas}`],                                      // Row 3
+                    ['', '', '', '', 'MATA PELAJARAN']                            // Row 4
+                ];
+
+                const headers = ['NO', 'NAMA SISWA', 'NISN', 'NIS'];
+                subjects.forEach(s => headers.push(s));                           // Row 5 header
+                aoa.push(headers);
+
+                let rowNum = 1;
+                for (const name of students) {
+                    const rowData = [rowNum++, name, `00${Math.floor(Math.random()*100000000)}`, `${Math.floor(Math.random()*10000)}`];
+                    for (const mapel of subjects) {
+                        rowData.push(randomGrade()); 
+                    }
+                    aoa.push(rowData);
+                }
+
+                const safeKelas = kelas.replace(/\s+/g, '_');
+                const ws = XLSX.utils.aoa_to_sheet(aoa);
+                const wb = XLSX.utils.book_new();
+                XLSX.utils.book_append_sheet(wb, ws, `Smt ${sem} ${kelas}`);
+                XLSX.writeFile(wb, `Semester_${sem}_${safeKelas}.xlsx`);
+                fileCount++;
+            }
+        }
+
+        document.getElementById('info').innerHTML = `
+            <strong>✓ ${fileCount} file berhasil digenerate! (Format LEGER / Melebar)</strong><br>
+            Satu baris mewakili 1 Siswa, dan MATA PELAJARAN berada pada banyak kolom ke kanan (Tanpa Kolom Kelas).
+        `;
+    }
+    </script>
+</body>
+</html>

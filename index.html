@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Olah Data Nilai Ijazah — Penggabung Nilai Semester</title>
+    <meta name="description" content="Aplikasi penggabungan nilai ujian siswa semester 1-6 dari berbagai kelas untuk keperluan data ijazah.">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <!-- Background decoration -->
+    <div class="bg-decoration">
+        <div class="bg-orb bg-orb-1"></div>
+        <div class="bg-orb bg-orb-2"></div>
+        <div class="bg-orb bg-orb-3"></div>
+    </div>
+
+    <div class="app-container">
+        <!-- Header -->
+        <header class="app-header">
+            <div class="header-content">
+                <div class="logo-group">
+                    <div class="logo-icon">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                            <polyline points="14 2 14 8 20 8"/>
+                            <line x1="16" y1="13" x2="8" y2="13"/>
+                            <line x1="16" y1="17" x2="8" y2="17"/>
+                            <polyline points="10 9 9 9 8 9"/>
+                        </svg>
+                    </div>
+                    <div>
+                        <h1>Olah Data Nilai Ijazah</h1>
+                        <p class="subtitle">Penggabung Nilai Ujian Semester 1–6 • Multi-Kelas</p>
+                    </div>
+                </div>
+                <div class="header-actions">
+                    <button id="btn-reset" class="btn btn-ghost" title="Reset semua data">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="18" height="18">
+                            <polyline points="1 4 1 10 7 10"/>
+                            <path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/>
+                        </svg>
+                        Reset
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <!-- Main content -->
+        <main class="main-content">
+
+            <!-- Info Banner -->
+            <div class="info-banner">
+                <div class="info-icon">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="20" height="20">
+                        <circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/>
+                    </svg>
+                </div>
+                <div>
+                    <strong>Cara Kerja:</strong> Upload file Excel tiap semester yang berisi kolom <em>Nama</em>, <em>Kelas</em>, <em>Mata Pelajaran</em>, dan <em>Nilai</em>.
+                    Siswa yang pindah kelas antar semester akan otomatis terlacak. Output dikelompokkan berdasarkan <strong>kelas terakhir</strong> (semester 5/6).
+                </div>
+            </div>
+
+            <!-- Step 1: Upload -->
+            <section class="section" id="upload-section">
+                <div class="section-header">
+                    <span class="step-badge">1</span>
+                    <div>
+                        <h2>Unggah File Data Semester</h2>
+                        <p>Upload file Excel (.xlsx / .xls / .csv) untuk setiap semester. Setiap file harus memuat <strong>semua kelas</strong> dalam satu file, atau upload file terpisah per kelas per semester.</p>
+                    </div>
+                </div>
+
+                <!-- Upload mode toggle -->
+                <div class="upload-mode-toggle">
+                    <button class="mode-btn active" data-mode="single" id="mode-single">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18"/></svg>
+                        1 File per Semester
+                    </button>
+                    <button class="mode-btn" data-mode="multi" id="mode-multi">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>
+                        File Terpisah per Kelas
+                    </button>
+                </div>
+
+                <!-- Single mode: 1 file per semester -->
+                <div id="upload-single" class="upload-grid-6">
+                    <div class="upload-card" data-semester="1">
+                        <div class="upload-card-header">
+                            <span class="semester-label">Semester 1</span>
+                            <span class="upload-status" id="status-s-1"></span>
+                        </div>
+                        <div class="drop-zone" id="drop-zone-s-1">
+                            <input type="file" id="file-s-1" accept=".xlsx,.xls,.csv" hidden>
+                            <div class="drop-zone-content">
+                                <svg class="drop-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                                <p>Klik atau seret file</p>
+                                <span class="file-name" id="fname-s-1">Belum ada file</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="upload-card" data-semester="2">
+                        <div class="upload-card-header">
+                            <span class="semester-label">Semester 2</span>
+                            <span class="upload-status" id="status-s-2"></span>
+                        </div>
+                        <div class="drop-zone" id="drop-zone-s-2">
+                            <input type="file" id="file-s-2" accept=".xlsx,.xls,.csv" hidden>
+                            <div class="drop-zone-content">
+                                <svg class="drop-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                                <p>Klik atau seret file</p>
+                                <span class="file-name" id="fname-s-2">Belum ada file</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="upload-card" data-semester="3">
+                        <div class="upload-card-header">
+                            <span class="semester-label">Semester 3</span>
+                            <span class="upload-status" id="status-s-3"></span>
+                        </div>
+                        <div class="drop-zone" id="drop-zone-s-3">
+                            <input type="file" id="file-s-3" accept=".xlsx,.xls,.csv" hidden>
+                            <div class="drop-zone-content">
+                                <svg class="drop-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                                <p>Klik atau seret file</p>
+                                <span class="file-name" id="fname-s-3">Belum ada file</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="upload-card" data-semester="4">
+                        <div class="upload-card-header">
+                            <span class="semester-label">Semester 4</span>
+                            <span class="upload-status" id="status-s-4"></span>
+                        </div>
+                        <div class="drop-zone" id="drop-zone-s-4">
+                            <input type="file" id="file-s-4" accept=".xlsx,.xls,.csv" hidden>
+                            <div class="drop-zone-content">
+                                <svg class="drop-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                                <p>Klik atau seret file</p>
+                                <span class="file-name" id="fname-s-4">Belum ada file</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="upload-card" data-semester="5">
+                        <div class="upload-card-header">
+                            <span class="semester-label">Semester 5</span>
+                            <span class="upload-status" id="status-s-5"></span>
+                        </div>
+                        <div class="drop-zone" id="drop-zone-s-5">
+                            <input type="file" id="file-s-5" accept=".xlsx,.xls,.csv" hidden>
+                            <div class="drop-zone-content">
+                                <svg class="drop-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                                <p>Klik atau seret file</p>
+                                <span class="file-name" id="fname-s-5">Belum ada file</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="upload-card" data-semester="6">
+                        <div class="upload-card-header">
+                            <span class="semester-label">Semester 6</span>
+                            <span class="upload-status" id="status-s-6"></span>
+                        </div>
+                        <div class="drop-zone" id="drop-zone-s-6">
+                            <input type="file" id="file-s-6" accept=".xlsx,.xls,.csv" hidden>
+                            <div class="drop-zone-content">
+                                <svg class="drop-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                                <p>Klik atau seret file</p>
+                                <span class="file-name" id="fname-s-6">Belum ada file</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Multi mode: per kelas per semester -->
+                <div id="upload-multi" class="hidden">
+                    <div class="multi-upload-controls">
+                        <label>Jumlah Kelas:</label>
+                        <select id="class-count" class="select-input select-sm">
+                            <option value="2">2 Kelas</option>
+                            <option value="3">3 Kelas</option>
+                            <option value="4" selected>4 Kelas</option>
+                            <option value="5">5 Kelas</option>
+                            <option value="6">6 Kelas</option>
+                            <option value="7">7 Kelas</option>
+                            <option value="8">8 Kelas</option>
+                        </select>
+                    </div>
+                    <div class="multi-grid-wrapper">
+                        <div class="multi-grid" id="multi-grid">
+                            <!-- Dynamically filled -->
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Step 2: Column Config -->
+            <section class="section hidden" id="config-section">
+                <div class="section-header">
+                    <span class="step-badge">2</span>
+                    <div>
+                        <h2>Konfigurasi Kolom</h2>
+                        <p>Pilih kolom yang berisi <strong>Nama</strong>, <strong>Kelas</strong>, <strong>Mata Pelajaran</strong>, dan <strong>Nilai</strong>. Kolom Kelas opsional jika menggunakan mode file terpisah per kelas.</p>
+                    </div>
+                </div>
+                <div class="config-grid" id="config-grid"></div>
+            </section>
+
+            <!-- Merge Button -->
+            <div class="action-bar hidden" id="action-bar">
+                <button id="btn-merge" class="btn btn-primary btn-lg">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="20" height="20">
+                        <path d="M8 6h13"/><path d="M8 12h13"/><path d="M8 18h13"/><path d="M3 6h.01"/><path d="M3 12h.01"/><path d="M3 18h.01"/>
+                    </svg>
+                    Gabungkan Nilai
+                </button>
+                <p class="action-hint">Menggabungkan semua data semester & kelas berdasarkan Nama dan Mata Pelajaran</p>
+            </div>
+
+            <!-- Step 3: Result -->
+            <section class="section hidden" id="result-section">
+                <div class="section-header">
+                    <span class="step-badge">3</span>
+                    <div>
+                        <h2>Hasil Penggabungan</h2>
+                        <p>Data nilai semester 1–6 digabungkan. Dikelompokkan berdasarkan <strong>kelas terakhir</strong> siswa.</p>
+                    </div>
+                </div>
+
+                <!-- Stats -->
+                <div class="stats-grid" id="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-icon stat-icon-students">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                        </div>
+                        <div class="stat-info">
+                            <span class="stat-value" id="stat-students">0</span>
+                            <span class="stat-label">Total Siswa</span>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon stat-icon-subjects">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+                        </div>
+                        <div class="stat-info">
+                            <span class="stat-value" id="stat-subjects">0</span>
+                            <span class="stat-label">Mata Pelajaran</span>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon stat-icon-classes">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>
+                        </div>
+                        <div class="stat-info">
+                            <span class="stat-value" id="stat-classes">0</span>
+                            <span class="stat-label">Kelas Terakhir</span>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon stat-icon-rows">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="3" y1="15" x2="21" y2="15"/><line x1="9" y1="3" x2="9" y2="21"/></svg>
+                        </div>
+                        <div class="stat-info">
+                            <span class="stat-value" id="stat-rows">0</span>
+                            <span class="stat-label">Total Baris</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Class Tabs -->
+                <div class="class-tabs" id="class-tabs">
+                    <button class="class-tab active" data-class="all">Semua Kelas</button>
+                    <!-- Tabs generated dynamically -->
+                </div>
+
+                <!-- Search & Filter & Export -->
+                <div class="toolbar">
+                    <div class="search-box">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="18" height="18"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+                        <input type="text" id="search-input" placeholder="Cari nama siswa atau mata pelajaran...">
+                    </div>
+                    <div class="toolbar-right">
+                        <select id="filter-subject" class="select-input">
+                            <option value="">Semua Mapel</option>
+                        </select>
+                        <div class="export-group">
+                            <button id="btn-rename" class="btn btn-ghost">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="18" height="18"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+                                Ganti Nama Mapel
+                            </button>
+                            <button id="btn-export-current" class="btn btn-accent">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="18" height="18"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                                Export Kelas Ini
+                            </button>
+                            <button id="btn-export-all" class="btn btn-primary-outline">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="18" height="18"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                                Export Semua (Multi-Sheet)
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Table -->
+                <div class="table-wrapper">
+                    <table class="data-table" id="result-table">
+                        <thead id="result-thead"></thead>
+                        <tbody id="result-tbody"></tbody>
+                    </table>
+                </div>
+                <div class="table-footer">
+                    <span id="showing-info">Menampilkan 0 dari 0 data</span>
+                    <div class="pagination" id="pagination"></div>
+                </div>
+
+                <!-- Student Class History -->
+                <div class="class-history-section hidden" id="class-history-section">
+                    <h3>Riwayat Perpindahan Kelas</h3>
+                    <p class="text-muted">Siswa yang berpindah kelas antar semester:</p>
+                    <div class="class-history-list" id="class-history-list"></div>
+                </div>
+            </section>
+        </main>
+
+        <footer class="app-footer">
+            <p>Olah Data Nilai Ijazah &copy; 2026 — Penggabung Nilai Semester Multi-Kelas</p>
+        </footer>
+    </div>
+
+    <!-- Toast notifications -->
+    <div class="toast-container" id="toast-container"></div>
+
+    <!-- Rename Subjects Modal -->
+    <div class="modal hidden" id="rename-modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>Ganti Nama Mata Pelajaran</h2>
+                <button class="close-modal" id="close-rename-modal">&times;</button>
+            </div>
+            <div class="modal-body">
+                <p>Ubah nama mata pelajaran agar lebih seragam atau rapi di ijazah.</p>
+                <div class="rename-list" id="rename-list"></div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-ghost" id="btn-cancel-rename">Batal</button>
+                <button class="btn btn-primary" id="btn-save-rename">Simpan Perubahan</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Loading overlay -->
+    <div class="loading-overlay hidden" id="loading-overlay">
+        <div class="loading-spinner">
+            <div class="spinner"></div>
+            <p id="loading-text">Memproses data...</p>
+        </div>
+    </div>
+
+    <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+    <script src="app.js"></script>
+</body>
+</html>
