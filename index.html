@@ -60,8 +60,8 @@
                     </svg>
                 </div>
                 <div>
-                    <strong>Cara Kerja:</strong> Upload file Excel tiap semester yang berisi kolom <em>Nama</em>, <em>Kelas</em>, <em>Mata Pelajaran</em>, dan <em>Nilai</em>.
-                    Siswa yang pindah kelas antar semester akan otomatis terlacak. Output dikelompokkan berdasarkan <strong>kelas terakhir</strong> (semester 5/6).
+                    <strong>Cara Kerja:</strong> Upload file Excel tiap semester. Mendukung format <em>Standar</em> (kolom Nama, Mapel, Nilai) maupun format <em>Leger/Rapor</em> (nilai melebar ke samping).
+                    Info <em>Kelas</em> bisa otomatis terdeteksi dari metadata sheet. Output dikelompokkan berdasarkan <strong>kelas terakhir</strong> (semester 5/6).
                 </div>
             </div>
 
@@ -280,7 +280,7 @@
                 <div class="toolbar">
                     <div class="search-box">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="18" height="18"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
-                        <input type="text" id="search-input" placeholder="Cari nama siswa atau mata pelajaran...">
+                        <input type="text" id="search-input" placeholder="Cari nama siswa...">
                     </div>
                     <div class="toolbar-right">
                         <select id="filter-subject" class="select-input">

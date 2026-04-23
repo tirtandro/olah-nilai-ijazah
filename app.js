@@ -168,76 +168,27 @@ function handleSingleFile(semester, file) {
             const data = new Uint8Array(e.target.result);
             const wb = XLSX.read(data, { type: 'array' });
             const ws = wb.Sheets[wb.SheetNames[0]];
-            
-            // Smart Parsing: find the actual header row
-            const jsonArray = XLSX.utils.sheet_to_json(ws, { header: 1 });
-            let headerRowIndex = 0;
-            let bestMatchCount = 0;
-            let detectedHeaders = [];
+            const parsed = parseWorksheet(ws);
 
-            for(let i = 0; i < Math.min(jsonArray.length, 30); i++) {
-                const row = jsonArray[i];
-                if (!row) continue;
-                const rowLower = row.map(c => String(c || '').toLowerCase().trim());
-                let matchCount = 0;
-                if (rowLower.some(c => c.includes('nama') || c.includes('name') || c.includes('peserta'))) matchCount++;
-                if (rowLower.some(c => c.includes('nilai') || c.includes('score') || c.includes('angka'))) matchCount++;
-                if (rowLower.some(c => c.includes('mata pelajaran') || c.includes('mapel') || c.includes('subject'))) matchCount++;
-                if (rowLower.some(c => c.includes('kelas') || c.includes('rombel'))) matchCount++;
-                
-                if (matchCount > bestMatchCount) {
-                    bestMatchCount = matchCount;
-                    headerRowIndex = i;
-                    detectedHeaders = row.map(c => String(c || '').trim());
-                }
-            }
-
-            if (bestMatchCount === 0 && jsonArray.length > 0) {
-                 detectedHeaders = jsonArray[0].map(c => String(c || '').trim());
-            }
-
-            // Ensure unique headers
-            const uniqueHeaders = [];
-            detectedHeaders.forEach((h, i) => {
-                let text = h || `Column${i+1}`;
-                if (uniqueHeaders.includes(text)) {
-                    let c = 2;
-                    while(uniqueHeaders.includes(`${text}_${c}`)) c++;
-                    text = `${text}_${c}`;
-                }
-                uniqueHeaders.push(text);
-            });
-
-            const json = [];
-            for(let i = headerRowIndex + 1; i < jsonArray.length; i++) {
-                const rowArr = jsonArray[i];
-                if (!rowArr || rowArr.length === 0 || rowArr.every(c => c === null || c === undefined || c === '')) continue;
-                const obj = {};
-                for(let j = 0; j < uniqueHeaders.length; j++) {
-                    obj[uniqueHeaders[j]] = j < rowArr.length ? rowArr[j] : '';
-                }
-                json.push(obj);
-            }
-
-            if (json.length === 0) {
+            if (parsed.json.length === 0) {
                 showToast(`Semester ${semester}: File kosong.`, 'error');
                 showLoading(false);
                 return;
             }
 
-            const headers = Object.keys(json[0]);
+            const headers = parsed.headers;
             const key = `single_${semester}`;
-            state.singleData[semester] = { data: json, headers };
-            state.columnConfig[key] = autoDetectColumns(headers, true);
+            state.singleData[semester] = { data: parsed.json, headers, metadata: parsed.metadata };
+            state.columnConfig[key] = autoDetectColumns(headers, true, parsed.metadata);
 
             // Update UI
             const card = $(`.upload-card[data-semester="${semester}"]`);
             card.classList.add('has-file');
-            $(`#status-s-${semester}`).textContent = `✓ ${json.length} baris`;
+            $(`#status-s-${semester}`).textContent = `✓ ${parsed.json.length} baris`;
             $(`#status-s-${semester}`).classList.add('success');
             $(`#fname-s-${semester}`).textContent = file.name;
 
-            showToast(`Semester ${semester}: ${json.length} baris dimuat`, 'success');
+            showToast(`Semester ${semester}: ${parsed.json.length} baris dimuat`, 'success');
             updateConfigSection();
         } catch (err) {
             console.error(err);
@@ -318,74 +269,25 @@ function handleMultiFile(semester, classLabel, file, cellId) {
             const data = new Uint8Array(e.target.result);
             const wb = XLSX.read(data, { type: 'array' });
             const ws = wb.Sheets[wb.SheetNames[0]];
-            
-            // Smart Parsing: find the actual header row
-            const jsonArray = XLSX.utils.sheet_to_json(ws, { header: 1 });
-            let headerRowIndex = 0;
-            let bestMatchCount = 0;
-            let detectedHeaders = [];
+            const parsed = parseWorksheet(ws);
 
-            for(let i = 0; i < Math.min(jsonArray.length, 30); i++) {
-                const row = jsonArray[i];
-                if (!row) continue;
-                const rowLower = row.map(c => String(c || '').toLowerCase().trim());
-                let matchCount = 0;
-                if (rowLower.some(c => c.includes('nama') || c.includes('name') || c.includes('peserta'))) matchCount++;
-                if (rowLower.some(c => c.includes('nilai') || c.includes('score') || c.includes('angka'))) matchCount++;
-                if (rowLower.some(c => c.includes('mata pelajaran') || c.includes('mapel') || c.includes('subject'))) matchCount++;
-                if (rowLower.some(c => c.includes('kelas') || c.includes('rombel'))) matchCount++;
-                
-                if (matchCount > bestMatchCount) {
-                    bestMatchCount = matchCount;
-                    headerRowIndex = i;
-                    detectedHeaders = row.map(c => String(c || '').trim());
-                }
-            }
-
-            if (bestMatchCount === 0 && jsonArray.length > 0) {
-                 detectedHeaders = jsonArray[0].map(c => String(c || '').trim());
-            }
-
-            // Ensure unique headers
-            const uniqueHeaders = [];
-            detectedHeaders.forEach((h, i) => {
-                let text = h || `Column${i+1}`;
-                if (uniqueHeaders.includes(text)) {
-                    let c = 2;
-                    while(uniqueHeaders.includes(`${text}_${c}`)) c++;
-                    text = `${text}_${c}`;
-                }
-                uniqueHeaders.push(text);
-            });
-
-            const json = [];
-            for(let i = headerRowIndex + 1; i < jsonArray.length; i++) {
-                const rowArr = jsonArray[i];
-                if (!rowArr || rowArr.length === 0 || rowArr.every(c => c === null || c === undefined || c === '')) continue;
-                const obj = {};
-                for(let j = 0; j < uniqueHeaders.length; j++) {
-                    obj[uniqueHeaders[j]] = j < rowArr.length ? rowArr[j] : '';
-                }
-                json.push(obj);
-            }
-
-            if (json.length === 0) {
+            if (parsed.json.length === 0) {
                 showToast(`Smt ${semester} Kelas ${classLabel}: File kosong.`, 'error');
                 showLoading(false);
                 return;
             }
 
-            const headers = Object.keys(json[0]);
+            const headers = parsed.headers;
             const storeKey = `${semester}_${classLabel}`;
-            state.multiData[storeKey] = { data: json, headers, className: classLabel };
-            state.columnConfig[`multi_${storeKey}`] = autoDetectColumns(headers, false);
+            state.multiData[storeKey] = { data: parsed.json, headers, className: classLabel, metadata: parsed.metadata };
+            state.columnConfig[`multi_${storeKey}`] = autoDetectColumns(headers, false, parsed.metadata);
 
             // Update UI
             const dropEl = $(`#drop-${cellId}`);
             dropEl.classList.add('has-file');
-            dropEl.textContent = `✓ ${json.length}`;
+            dropEl.textContent = `✓ ${parsed.json.length}`;
 
-            showToast(`Smt ${semester} Kelas ${classLabel}: ${json.length} baris`, 'success');
+            showToast(`Smt ${semester} Kelas ${classLabel}: ${parsed.json.length} baris`, 'success');
             updateConfigSection();
         } catch (err) {
             console.error(err);
@@ -397,17 +299,257 @@ function handleMultiFile(semester, classLabel, file, cellId) {
 }
 
 // ============================================
+// Shared Excel Parsing
+// ============================================
+
+/**
+ * Parse an Excel worksheet — handles Leger format with multi-row headers,
+ * metadata rows (Sekolah, Kelas), and duplicate column names.
+ */
+function parseWorksheet(ws) {
+    const jsonArray = XLSX.utils.sheet_to_json(ws, { header: 1 });
+
+    // 1. Extract metadata (Kelas, Sekolah) from top rows
+    const metadata = extractSheetMetadata(jsonArray);
+
+    // 2. Find the best header row using scoring
+    const headerRowIndex = findBestHeaderRow(jsonArray);
+
+    // 3. Get raw headers, replace in-cell newlines with spaces
+    let rawHeaders = [];
+    if (headerRowIndex >= 0 && jsonArray[headerRowIndex]) {
+        rawHeaders = jsonArray[headerRowIndex].map(c =>
+            String(c || '').replace(/[\r\n]+/g, ' ').trim()
+        );
+    }
+
+    // 4. Try to merge with sub-header row(s) for multi-row headers
+    rawHeaders = mergeSubHeaders(jsonArray, headerRowIndex, rawHeaders);
+
+    // 5. Make headers unique (ipa → ipa, ipa_2, ipa_3, …)
+    const uniqueHeaders = makeUniqueHeaders(rawHeaders);
+
+    // 6. Find the first actual data row (skip sub-headers & blanks)
+    const dataStartRow = findDataStartRow(jsonArray, headerRowIndex, uniqueHeaders.length);
+
+    // 7. Build row objects
+    const json = [];
+    for (let i = dataStartRow; i < jsonArray.length; i++) {
+        const rowArr = jsonArray[i];
+        if (!rowArr || rowArr.length === 0 ||
+            rowArr.every(c => c === null || c === undefined || c === '')) continue;
+        const obj = {};
+        for (let j = 0; j < uniqueHeaders.length; j++) {
+            obj[uniqueHeaders[j]] = j < rowArr.length ? rowArr[j] : '';
+        }
+        json.push(obj);
+    }
+
+    return { json, headers: uniqueHeaders, metadata };
+}
+
+/**
+ * Extract metadata like Kelas and Sekolah from the first few rows of the sheet.
+ */
+function extractSheetMetadata(jsonArray) {
+    const metadata = { kelas: '', sekolah: '' };
+    const searchRows = Math.min(jsonArray.length, 15);
+
+    for (let i = 0; i < searchRows; i++) {
+        const row = jsonArray[i];
+        if (!row) continue;
+
+        // Scan each cell and its neighbors
+        for (let j = 0; j < row.length; j++) {
+            const cell = String(row[j] || '').trim();
+            const cellLower = cell.toLowerCase();
+
+            // Pattern 1: "Kelas : X. A" all in one cell
+            const kelasInline = cell.match(/^kelas\s*[:=]\s*(.+)/i);
+            if (kelasInline) {
+                metadata.kelas = kelasInline[1].trim();
+                continue;
+            }
+
+            // Pattern 2: "Kelas" in one cell, value in a subsequent cell
+            if (cellLower === 'kelas') {
+                for (let k = j + 1; k < row.length; k++) {
+                    const v = String(row[k] || '').replace(/^[:=]\s*/, '').trim();
+                    if (v && !/^mata/i.test(v)) {
+                        metadata.kelas = v;
+                        break;
+                    }
+                }
+            }
+
+            // Pattern 3: Sekolah
+            const sekolahInline = cell.match(/^sekolah\s*[:=]\s*(.+)/i);
+            if (sekolahInline) {
+                metadata.sekolah = sekolahInline[1].trim();
+                continue;
+            }
+            if (cellLower === 'sekolah') {
+                for (let k = j + 1; k < row.length; k++) {
+                    const v = String(row[k] || '').replace(/^[:=]\s*/, '').trim();
+                    if (v) { metadata.sekolah = v; break; }
+                }
+            }
+        }
+
+        // Also try joining the whole row as a string
+        const rowStr = row.map(c => String(c || '')).join(' ');
+        if (!metadata.kelas) {
+            const m = rowStr.match(/kelas\s*[:=]\s*([^,;]+)/i);
+            if (m) metadata.kelas = m[1].trim();
+        }
+    }
+
+    return metadata;
+}
+
+/**
+ * Find the best header row by scoring each row.
+ */
+function findBestHeaderRow(jsonArray) {
+    let bestIndex = 0;
+    let bestScore = -1;
+    const searchLimit = Math.min(jsonArray.length, 30);
+
+    for (let i = 0; i < searchLimit; i++) {
+        const row = jsonArray[i];
+        if (!row || row.length === 0) continue;
+
+        const cells = row.map(c => String(c || '').replace(/[\r\n]+/g, ' ').toLowerCase().trim());
+        let score = 0;
+
+        // +3 for "nama" related header
+        if (cells.some(c => c.includes('nama') || c.includes('name') || c.includes('peserta'))) score += 3;
+        // +2 for "no" / "nomor"
+        if (cells.some(c => c === 'no' || c === 'nomor' || c === 'no.')) score += 2;
+        // +2 for NIS / NISN
+        if (cells.some(c => c === 'nis' || c === 'nisn' || c.includes('nisn'))) score += 2;
+        // +2 for many non-empty short-text cells (typical header row)
+        const nonEmpty = cells.filter(c => c.length > 0 && c.length < 40);
+        if (nonEmpty.length >= 5) score += 2;
+        if (nonEmpty.length >= 10) score += 2;
+        // +2 for "nilai" / "score"
+        if (cells.some(c => c.includes('nilai') || c.includes('score') || c.includes('angka'))) score += 2;
+        // +2 for "mapel" / "mata pelajaran"
+        if (cells.some(c => c.includes('mata pelajaran') || c.includes('mapel') || c.includes('subject'))) score += 2;
+        // +1 for "kelas"
+        if (cells.some(c => c.includes('kelas') || c.includes('rombel'))) score += 1;
+
+        // Penalties for metadata rows
+        const rowStr = cells.join(' ');
+        if (rowStr.includes('leger') || rowStr.includes('rapor') || rowStr.includes('tahun pelajaran')) score -= 5;
+        if (rowStr.includes('sekolah') && !rowStr.includes('nama')) score -= 5;
+        if (/^kelas$/.test(cells[0]) && nonEmpty.length < 5) score -= 5;
+        if (rowStr.includes('mata pelajaran') && nonEmpty.length < 4) score -= 3; // Merged "MATA PELAJARAN" row
+        if (nonEmpty.length < 3) score -= 3;
+
+        if (score > bestScore) {
+            bestScore = score;
+            bestIndex = i;
+        }
+    }
+
+    return bestIndex;
+}
+
+/**
+ * Merge sub-header rows into the main header row (for multi-row Leger headers).
+ */
+function mergeSubHeaders(jsonArray, headerRowIndex, rawHeaders) {
+    for (let offset = 1; offset <= 2; offset++) {
+        const subIdx = headerRowIndex + offset;
+        if (subIdx >= jsonArray.length || !jsonArray[subIdx]) continue;
+
+        const subRow = jsonArray[subIdx];
+
+        // If the first non-empty cell is a small integer, it's a data row — stop merging
+        const firstNonEmpty = subRow.find(c => c !== null && c !== undefined && String(c).trim() !== '');
+        if (firstNonEmpty !== undefined) {
+            const val = String(firstNonEmpty).trim();
+            if (/^\d{1,3}$/.test(val) && parseInt(val) <= jsonArray.length) break;
+        }
+
+        const subCells = subRow.map(c => String(c || '').replace(/[\r\n]+/g, ' ').trim());
+        if (!subCells.some(c => c.length > 0)) continue;
+
+        // Merge: fill blanks in main header with sub-header content
+        for (let i = 0; i < Math.max(rawHeaders.length, subCells.length); i++) {
+            const main = (rawHeaders[i] || '').trim();
+            const sub  = (subCells[i] || '').trim();
+            if (i >= rawHeaders.length) {
+                rawHeaders.push(sub);
+            } else if (!main && sub) {
+                rawHeaders[i] = sub;
+            } else if (main && sub && main.toLowerCase() !== sub.toLowerCase()) {
+                rawHeaders[i] = main + ' ' + sub;
+            }
+        }
+    }
+    return rawHeaders;
+}
+
+/**
+ * Make an array of headers unique by appending _2, _3, … to duplicates.
+ */
+function makeUniqueHeaders(rawHeaders) {
+    const unique = [];
+    rawHeaders.forEach((h, i) => {
+        let text = h || `Column${i + 1}`;
+        if (unique.includes(text)) {
+            let c = 2;
+            while (unique.includes(`${text}_${c}`)) c++;
+            text = `${text}_${c}`;
+        }
+        unique.push(text);
+    });
+    return unique;
+}
+
+/**
+ * Find the first data row after the header, skipping sub-headers and blanks.
+ */
+function findDataStartRow(jsonArray, headerRowIndex, headerCount) {
+    for (let i = headerRowIndex + 1; i < jsonArray.length; i++) {
+        const row = jsonArray[i];
+        if (!row || row.length === 0) continue;
+
+        // If first cell is a small integer (row number), this is a data row
+        const first = row[0];
+        if (first !== null && first !== undefined) {
+            const val = String(first).trim();
+            if (/^\d{1,4}$/.test(val)) return i;
+        }
+
+        // If the row has significant numeric content, it's probably data
+        let numCount = 0, total = 0;
+        for (const cell of row) {
+            if (cell !== null && cell !== undefined && String(cell).trim() !== '') {
+                total++;
+                if (typeof cell === 'number' || !isNaN(parseFloat(cell))) numCount++;
+            }
+        }
+        if (total >= 3 && numCount / total > 0.3) return i;
+    }
+    return headerRowIndex + 1;
+}
+
+// ============================================
 // Column Auto-Detection
 // ============================================
-function autoDetectColumns(headers, hasClassCol) {
-    const config = { format: 'long', nama: '', kelas: '', mapel: '', nilai: '', mapelCols: [] };
+function autoDetectColumns(headers, hasClassCol, metadata) {
+    metadata = metadata || {};
+    const config = { format: 'long', nama: '', kelas: '', mapel: '', nilai: '', mapelCols: [], metadataKelas: metadata.kelas || '' };
     const hl = headers.map(h => h.toLowerCase().trim());
 
     // Nama
     const namaP = ['nama siswa', 'nama_siswa', 'nama lengkap', 'nama peserta', 'peserta didik', 'nama', 'name', 'student'];
     config.nama = findColumn(headers, hl, namaP);
 
-    // Kelas
+    // Kelas (from column)
     if (hasClassCol) {
         const kelasP = ['kelas', 'class', 'rombel', 'rombongan belajar', 'grup'];
         config.kelas = findColumn(headers, hl, kelasP);
@@ -422,19 +564,28 @@ function autoDetectColumns(headers, hasClassCol) {
     config.nilai = findColumn(headers, hl, nilaiP);
 
     // Format detection
-    // If we couldn't find explicit 'Mapel' or 'Nilai' columns, assume WIDE format (Leger)
     if (!config.mapel && !config.nilai) {
         config.format = 'wide';
-        
-        // Auto-select mapelCols: exclude known non-subject columns
-        const excludePatterns = ['no', 'nomor', 'nis', 'nisn', 'id', ...namaP, 'kelas', 'class', 'rombel', 'semester', 'tahun'];
+
+        // Exclude known non-subject columns
+        const excludePatterns = [
+            'no', 'no.', 'nomor', 'nis', 'nisn', 'id', 'nip',
+            ...namaP,
+            'kelas', 'class', 'rombel', 'rombongan belajar',
+            'semester', 'tahun', 'tahun ajaran',
+            'jumlah', 'total', 'rata', 'rata-rata', 'rata rata', 'rerata',
+            'ranking', 'peringkat', 'rank',
+        ];
+        // Also create startsWith patterns for Column* placeholders
         config.mapelCols = [];
-        
+
         for (let i = 0; i < headers.length; i++) {
             const lower = hl[i];
+            if (!lower || lower.startsWith('column')) continue; // skip empty / placeholder headers
+
             let isExcluded = false;
             for (const pat of excludePatterns) {
-                if (lower === pat || lower.startsWith(pat + ' ') || lower.endsWith(' ' + pat)) {
+                if (lower === pat || lower.startsWith(pat + ' ') || lower.endsWith(' ' + pat) || lower.startsWith(pat + '_')) {
                     isExcluded = true;
                     break;
                 }
@@ -599,11 +750,12 @@ function buildConfigCard(configKey, label, headers, config, showKelas) {
         </div>
         ${showKelas ? `
         <div class="config-row">
-            <label>Kolom Kelas <span class="optional-tag">(wajib jika 1 file/semester)</span></label>
+            <label>Kolom Kelas <span class="optional-tag">(opsional — bisa terdeteksi dari metadata sheet)</span></label>
             <select class="select-input" data-configkey="${configKey}" data-field="kelas">
                 <option value="">-- Tidak ada / Pilih --</option>
                 ${headers.map(h => `<option value="${escapeHtml(h)}" ${h === config.kelas ? 'selected' : ''}>${escapeHtml(h)}</option>`).join('')}
             </select>
+            ${config.metadataKelas ? `<span class="optional-tag" style="color: #4ade80;">✓ Kelas terdeteksi dari sheet: <strong>${escapeHtml(config.metadataKelas)}</strong></span>` : ''}
         </div>` : ''}
     `;
 
@@ -699,14 +851,32 @@ function mergeData() {
     // Validate configs
     for (const src of sources) {
         const c = src.config;
-        if (!c.nama || !c.mapel || !c.nilai) {
-            showToast(`Konfigurasi kolom ${src.label} belum lengkap (Nama, Mapel, Nilai wajib).`, 'error');
+        const isWide = c.format === 'wide';
+
+        // Nama is always required
+        if (!c.nama) {
+            showToast(`Konfigurasi kolom ${src.label} belum lengkap (Nama wajib diisi).`, 'error');
             return;
         }
-        // For single mode, kelas is required
-        if (state.uploadMode === 'single' && !c.kelas) {
-            showToast(`Kolom Kelas wajib diisi untuk ${src.label} (mode 1 file/semester).`, 'error');
-            return;
+
+        // Wide/Leger format: need mapelCols
+        if (isWide) {
+            if (!c.mapelCols || c.mapelCols.length === 0) {
+                showToast(`${src.label}: Centang minimal 1 kolom mata pelajaran (format Leger).`, 'error');
+                return;
+            }
+        } else {
+            // Long format: need mapel + nilai
+            if (!c.mapel || !c.nilai) {
+                showToast(`Konfigurasi kolom ${src.label} belum lengkap (Mapel dan Nilai wajib untuk format Standar).`, 'error');
+                return;
+            }
+        }
+
+        // Kelas: either from column, metadata, or multi-mode (not required anymore)
+        // Just warn if nothing available in single mode
+        if (state.uploadMode === 'single' && !c.kelas && !c.metadataKelas) {
+            showToast(`Peringatan: Kolom Kelas tidak ditemukan untuk ${src.label}. Kelas akan kosong.`, 'info');
         }
     }
 
@@ -743,8 +913,11 @@ function mergeData() {
                     let kelas = '';
                     if (state.uploadMode === 'single' && cfg.kelas) {
                         kelas = String(row[cfg.kelas] || '').trim();
+                    } else if (state.uploadMode === 'single' && cfg.metadataKelas) {
+                        // Use class from sheet metadata (e.g. "Kelas : X. A" in header area)
+                        kelas = cfg.metadataKelas;
                     } else if (state.uploadMode === 'multi') {
-                        kelas = `${sourceClassName}`; // For multi, UI already says "Kelas A" or just uses "A" depending on needs, but let's just use sourceClassName
+                        kelas = `${sourceClassName}`;
                     }
 
                     // Helper to insert to map
@@ -812,18 +985,18 @@ function mergeData() {
 
             // Sort by final class, then name, then subject
             merged.sort((a, b) => {
-                const clsCmp = (a.kelas_final || '').localeCompare(b.kelas_final || '', 'id');
+                const clsCmp = (a.kelas_final || '').localeCompare(b.kelas_final || '', 'id', { numeric: true });
                 if (clsCmp !== 0) return clsCmp;
-                const nameCmp = a.nama.localeCompare(b.nama, 'id');
+                const nameCmp = a.nama.localeCompare(b.nama, 'id', { numeric: true });
                 if (nameCmp !== 0) return nameCmp;
-                return a.mapel.localeCompare(b.mapel, 'id');
+                return a.mapel.localeCompare(b.mapel, 'id', { numeric: true });
             });
 
             state.mergedData = merged;
 
             // Unique classes
             const classSet = new Set(merged.map(r => r.kelas_final).filter(Boolean));
-            state.allClasses = Array.from(classSet).sort((a, b) => a.localeCompare(b, 'id'));
+            state.allClasses = Array.from(classSet).sort((a, b) => a.localeCompare(b, 'id', { numeric: true }));
 
             // Student class history (for the history panel)
             buildClassHistory(mergedMap);
@@ -897,7 +1070,7 @@ function buildClassHistory(mergedMap) {
     const movers = Object.values(state.studentClassHistory);
     if (movers.length > 0) {
         DOM.classHistorySection.classList.remove('hidden');
-        DOM.classHistoryList.innerHTML = movers.sort((a, b) => a.nama.localeCompare(b.nama, 'id')).map(s => {
+        DOM.classHistoryList.innerHTML = movers.sort((a, b) => a.nama.localeCompare(b.nama, 'id', { numeric: true })).map(s => {
             const semKeys = Object.keys(s.history).map(Number).sort();
             const classesHtml = semKeys.map((sem, i) => {
                 const isLast = i === semKeys.length - 1;
@@ -919,11 +1092,11 @@ function buildClassHistory(mergedMap) {
 // Class Tabs
 // ============================================
 function buildClassTabs() {
-    const allCount = state.mergedData.length;
-    let html = `<button class="class-tab active" data-class="all">Semua Kelas <span class="tab-count">${allCount}</span></button>`;
+    const allStudents = new Set(state.mergedData.map(r => r.nama));
+    let html = `<button class="class-tab active" data-class="all">Semua Kelas <span class="tab-count">${allStudents.size}</span></button>`;
 
     for (const cls of state.allClasses) {
-        const count = state.mergedData.filter(r => r.kelas_final === cls).length;
+        const count = new Set(state.mergedData.filter(r => r.kelas_final === cls).map(r => r.nama)).size;
         html += `<button class="class-tab" data-class="${escapeHtml(cls)}">${escapeHtml(cls)} <span class="tab-count">${count}</span></button>`;
     }
 
@@ -963,17 +1136,9 @@ function applyFilters() {
         data = data.filter(r => r.kelas_final === state.activeClass);
     }
 
-    // Search
+    // Search by student name
     if (state.searchQuery) {
-        data = data.filter(r =>
-            r.nama.toLowerCase().includes(state.searchQuery) ||
-            r.mapel.toLowerCase().includes(state.searchQuery)
-        );
-    }
-
-    // Subject filter
-    if (state.filterSubject) {
-        data = data.filter(r => r.mapel === state.filterSubject);
+        data = data.filter(r => r.nama.toLowerCase().includes(state.searchQuery));
     }
 
     state.filteredData = data;
@@ -981,53 +1146,105 @@ function applyFilters() {
 }
 
 function populateSubjectFilter(subjects) {
-    const sorted = Array.from(subjects).sort((a, b) => a.localeCompare(b, 'id'));
+    const sorted = Array.from(subjects).sort((a, b) => a.localeCompare(b, 'id', { numeric: true }));
     DOM.filterSubject.innerHTML = `<option value="">Semua Mapel</option>` +
         sorted.map(s => `<option value="${s}">${s}</option>`).join('');
 }
 
+/**
+ * Pivot flat data into per-student rows with subjects as column groups.
+ */
+function pivotData(data) {
+    const studentMap = new Map();
+    for (const row of data) {
+        const key = normalize(row.nama);
+        if (!studentMap.has(key)) {
+            studentMap.set(key, { nama: row.nama, kelas_final: row.kelas_final, subjects: {} });
+        }
+        const student = studentMap.get(key);
+        student.subjects[row.mapel] = {
+            smt1: row.smt1, smt2: row.smt2, smt3: row.smt3,
+            smt4: row.smt4, smt5: row.smt5, smt6: row.smt6,
+            rata2: row.rata2
+        };
+        // Keep latest kelas
+        if (row.kelas_final) student.kelas_final = row.kelas_final;
+    }
+    const students = Array.from(studentMap.values());
+    students.sort((a, b) => a.nama.localeCompare(b.nama, 'id', { numeric: true }));
+    return students;
+}
+
 // ============================================
-// Table Rendering
+// Table Rendering (Pivot Format)
 // ============================================
 function renderTable() {
     const data = state.filteredData;
+
+    // Get all subjects
+    const allSubjects = [...new Set(state.mergedData.map(r => r.mapel))].sort((a, b) => a.localeCompare(b, 'id', { numeric: true }));
+    const displaySubjects = state.filterSubject ? [state.filterSubject] : allSubjects;
+
+    // Pivot into per-student rows
+    const students = pivotData(data);
+    const total = students.length;
     const start = (state.currentPage - 1) * state.rowsPerPage;
     const end = start + state.rowsPerPage;
-    const page = data.slice(start, end);
+    const page = students.slice(start, end);
 
-    // Determine if we need Kelas column (showing all classes)
     const showKelas = state.activeClass === 'all' && state.allClasses.length > 1;
+    const fixedCols = 2 + (showKelas ? 1 : 0);
+    const totalCols = fixedCols + displaySubjects.length * 7;
 
-    // Header
-    DOM.resultThead.innerHTML = `<tr>
-        <th>No</th>
-        <th>Nama Siswa</th>
-        ${showKelas ? '<th>Kelas</th>' : ''}
-        <th>Mata Pelajaran</th>
-        <th>Smt 1</th><th>Smt 2</th><th>Smt 3</th>
-        <th>Smt 4</th><th>Smt 5</th><th>Smt 6</th>
-        <th>Rata-Rata</th>
-    </tr>`;
+    // Header Row 1: No, Nama, [Kelas], then subject names spanning 7 cols each
+    let thead = '<tr class="pivot-header-row1">';
+    thead += '<th rowspan="2" class="th-fixed">No</th>';
+    thead += '<th rowspan="2" class="th-fixed th-nama">Nama Siswa</th>';
+    if (showKelas) thead += '<th rowspan="2" class="th-fixed">Kelas</th>';
+    displaySubjects.forEach((subj, idx) => {
+        const evenOdd = idx % 2 === 0 ? 'subj-even' : 'subj-odd';
+        thead += `<th colspan="7" class="subject-group-header ${evenOdd}">${escapeHtml(subj)}</th>`;
+    });
+    thead += '</tr>';
 
+    // Header Row 2: S1–S6, RRT for each subject
+    thead += '<tr class="pivot-header-row2">';
+    displaySubjects.forEach((_, idx) => {
+        const evenOdd = idx % 2 === 0 ? 'subj-even' : 'subj-odd';
+        thead += `<th class="${evenOdd}">S1</th><th class="${evenOdd}">S2</th><th class="${evenOdd}">S3</th>`;
+        thead += `<th class="${evenOdd}">S4</th><th class="${evenOdd}">S5</th><th class="${evenOdd}">S6</th>`;
+        thead += `<th class="${evenOdd} th-rrt">RRT</th>`;
+    });
+    thead += '</tr>';
+    DOM.resultThead.innerHTML = thead;
+
+    // Body
     if (page.length === 0) {
-        const colSpan = showKelas ? 11 : 10;
-        DOM.resultTbody.innerHTML = `<tr><td colspan="${colSpan}" style="text-align:center;padding:40px;color:var(--text-muted);">Tidak ada data.</td></tr>`;
+        DOM.resultTbody.innerHTML = `<tr><td colspan="${totalCols}" style="text-align:center;padding:40px;color:var(--text-muted);">Tidak ada data.</td></tr>`;
     } else {
-        DOM.resultTbody.innerHTML = page.map((row, i) => `
-        <tr>
-            <td>${start + i + 1}</td>
-            <td><strong>${escapeHtml(row.nama)}</strong></td>
-            ${showKelas ? `<td class="class-cell">${escapeHtml(row.kelas_final || '-')}</td>` : ''}
-            <td>${escapeHtml(row.mapel)}</td>
-            ${gradeCell(row.smt1)}${gradeCell(row.smt2)}${gradeCell(row.smt3)}
-            ${gradeCell(row.smt4)}${gradeCell(row.smt5)}${gradeCell(row.smt6)}
-            <td class="grade-cell avg-cell">${row.rata2 !== null ? row.rata2.toFixed(2) : '—'}</td>
-        </tr>`).join('');
+        let tbody = '';
+        page.forEach((student, i) => {
+            tbody += '<tr>';
+            tbody += `<td>${start + i + 1}</td>`;
+            tbody += `<td class="td-nama"><strong>${escapeHtml(student.nama)}</strong></td>`;
+            if (showKelas) tbody += `<td class="class-cell">${escapeHtml(student.kelas_final || '-')}</td>`;
+            displaySubjects.forEach((subj, idx) => {
+                const vals = student.subjects[subj];
+                const evenOdd = idx % 2 === 0 ? 'subj-even' : 'subj-odd';
+                if (vals) {
+                    for (let s = 1; s <= 6; s++) tbody += gradeCellClass(vals[`smt${s}`], evenOdd);
+                    tbody += `<td class="grade-cell avg-cell ${evenOdd}">${vals.rata2 != null ? vals.rata2.toFixed(2) : '—'}</td>`;
+                } else {
+                    for (let s = 0; s < 7; s++) tbody += `<td class="grade-cell grade-empty ${evenOdd}">—</td>`;
+                }
+            });
+            tbody += '</tr>';
+        });
+        DOM.resultTbody.innerHTML = tbody;
     }
 
     // Footer
-    const total = data.length;
-    DOM.showingInfo.textContent = `Menampilkan ${total > 0 ? start + 1 : 0}–${Math.min(end, total)} dari ${total} data`;
+    DOM.showingInfo.textContent = `Menampilkan ${total > 0 ? start + 1 : 0}–${Math.min(end, total)} dari ${total} siswa`;
     renderPagination(total);
 
     // Update export button label
@@ -1049,6 +1266,19 @@ function gradeCell(value) {
     if (value >= 80) cls = 'grade-high';
     else if (value < 60) cls = 'grade-low';
     return `<td class="grade-cell ${cls}">${value}</td>`;
+}
+
+function gradeCellClass(value, extraClass) {
+    if (value === null || value === '' || value === undefined) {
+        return `<td class="grade-cell grade-empty ${extraClass}">—</td>`;
+    }
+    if (typeof value !== 'number') {
+        return `<td class="grade-cell ${extraClass}">${escapeHtml(String(value))}</td>`;
+    }
+    let cls = 'grade-mid';
+    if (value >= 80) cls = 'grade-high';
+    else if (value < 60) cls = 'grade-low';
+    return `<td class="grade-cell ${cls} ${extraClass}">${value}</td>`;
 }
 
 function renderPagination(total) {
@@ -1122,23 +1352,63 @@ function exportToExcel(mode) {
 }
 
 function addSheetToWorkbook(wb, data, sheetName, includeKelas) {
-    const rows = data.map((row, i) => {
-        const obj = { 'No': i + 1, 'Nama Siswa': row.nama };
-        if (includeKelas) obj['Kelas'] = row.kelas_final || '';
-        obj['Mata Pelajaran'] = row.mapel;
-        for (let s = 1; s <= 6; s++) obj[`Semester ${s}`] = row[`smt${s}`] !== null ? row[`smt${s}`] : '';
-        obj['Rata-Rata'] = row.rata2 !== null ? row.rata2 : '';
-        return obj;
+    // Get all subjects from data
+    const allSubjects = [...new Set(data.map(r => r.mapel))].sort((a, b) => a.localeCompare(b, 'id', { numeric: true }));
+    const students = pivotData(data);
+
+    // Header row 1: No, Nama, [Kelas], then subject names spanning 7 cols
+    const headerRow1 = ['No', 'Nama Siswa'];
+    if (includeKelas) headerRow1.push('Kelas');
+    for (const subj of allSubjects) {
+        headerRow1.push(subj, '', '', '', '', '', '');
+    }
+
+    // Header row 2: blanks for fixed cols, then S1-S6, RRT per subject
+    const headerRow2 = ['', ''];
+    if (includeKelas) headerRow2.push('');
+    for (let i = 0; i < allSubjects.length; i++) {
+        headerRow2.push('S1', 'S2', 'S3', 'S4', 'S5', 'S6', 'RRT');
+    }
+
+    // Data rows
+    const dataRows = students.map((student, i) => {
+        const row = [i + 1, student.nama];
+        if (includeKelas) row.push(student.kelas_final || '');
+        for (const subj of allSubjects) {
+            const v = student.subjects[subj];
+            if (v) {
+                row.push(
+                    v.smt1 != null ? v.smt1 : '', v.smt2 != null ? v.smt2 : '',
+                    v.smt3 != null ? v.smt3 : '', v.smt4 != null ? v.smt4 : '',
+                    v.smt5 != null ? v.smt5 : '', v.smt6 != null ? v.smt6 : '',
+                    v.rata2 != null ? v.rata2 : ''
+                );
+            } else {
+                row.push('', '', '', '', '', '', '');
+            }
+        }
+        return row;
     });
 
-    const ws = XLSX.utils.json_to_sheet(rows);
-    ws['!cols'] = [
-        { wch: 5 }, { wch: 30 },
-        ...(includeKelas ? [{ wch: 15 }] : []),
-        { wch: 25 },
-        { wch: 12 }, { wch: 12 }, { wch: 12 }, { wch: 12 }, { wch: 12 }, { wch: 12 },
-        { wch: 12 },
-    ];
+    const allRows = [headerRow1, headerRow2, ...dataRows];
+    const ws = XLSX.utils.aoa_to_sheet(allRows);
+
+    // Column widths
+    const cols = [{ wch: 5 }, { wch: 30 }];
+    if (includeKelas) cols.push({ wch: 12 });
+    for (let i = 0; i < allSubjects.length; i++) {
+        cols.push({ wch: 6 }, { wch: 6 }, { wch: 6 }, { wch: 6 }, { wch: 6 }, { wch: 6 }, { wch: 8 });
+    }
+    ws['!cols'] = cols;
+
+    // Merge subject header cells (row 0)
+    ws['!merges'] = [];
+    const offset = includeKelas ? 3 : 2;
+    for (let i = 0; i < allSubjects.length; i++) {
+        const startCol = offset + i * 7;
+        ws['!merges'].push({ s: { r: 0, c: startCol }, e: { r: 0, c: startCol + 6 } });
+    }
+
     XLSX.utils.book_append_sheet(wb, ws, sheetName);
 }
 
@@ -1160,7 +1430,7 @@ function openRenameModal() {
     // Get unique subjects
     const subjects = new Set();
     state.mergedData.forEach(r => subjects.add(r.mapel));
-    const sorted = Array.from(subjects).sort((a,b) => a.localeCompare(b, 'id'));
+    const sorted = Array.from(subjects).sort((a,b) => a.localeCompare(b, 'id', { numeric: true }));
     
     let html = '';
     sorted.forEach(s => {
@@ -1195,25 +1465,56 @@ function saveRename() {
         return;
     }
     
-    // Update data
+    // Update data and merge duplicates
+    const newMergedMap = new Map();
     state.mergedData.forEach(row => {
-        if (changes[row.mapel]) {
-            row.mapel = changes[row.mapel];
+        const finalMapel = changes[row.mapel] ? changes[row.mapel] : row.mapel;
+        const key = `${normalize(row.nama)}|||${normalize(finalMapel)}`;
+        
+        if (!newMergedMap.has(key)) {
+            newMergedMap.set(key, { ...row, mapel: finalMapel });
+        } else {
+            const existing = newMergedMap.get(key);
+            for (let s = 1; s <= 6; s++) {
+                if (row[`smt${s}`] !== null) {
+                    existing[`smt${s}`] = row[`smt${s}`];
+                }
+            }
+            if (row.kelas_final) {
+                existing.kelas_final = row.kelas_final;
+            }
+            
+            // Recompute rata2
+            const vals = [];
+            for (let s = 1; s <= 6; s++) {
+                const v = existing[`smt${s}`];
+                if (v !== null && typeof v === 'number' && !isNaN(v)) vals.push(v);
+            }
+            existing.rata2 = vals.length > 0 ? +(vals.reduce((a, b) => a + b, 0) / vals.length).toFixed(2) : null;
         }
     });
     
+    state.mergedData = Array.from(newMergedMap.values());
+    
     // Need to re-sort after mapel changes
     state.mergedData.sort((a, b) => {
-        const clsCmp = (a.kelas_final || '').localeCompare(b.kelas_final || '', 'id');
+        const clsCmp = (a.kelas_final || '').localeCompare(b.kelas_final || '', 'id', { numeric: true });
         if (clsCmp !== 0) return clsCmp;
-        const nameCmp = a.nama.localeCompare(b.nama, 'id');
+        const nameCmp = a.nama.localeCompare(b.nama, 'id', { numeric: true });
         if (nameCmp !== 0) return nameCmp;
-        return a.mapel.localeCompare(b.mapel, 'id');
+        return a.mapel.localeCompare(b.mapel, 'id', { numeric: true });
     });
 
     const uniqueSubjects = new Set(state.mergedData.map(r => r.mapel));
     populateSubjectFilter(uniqueSubjects);
+    
+    if (state.filterSubject && changes[state.filterSubject]) {
+        state.filterSubject = changes[state.filterSubject];
+    }
+    DOM.filterSubject.value = state.filterSubject;
+    
     animateCounter(DOM.statSubjects, uniqueSubjects.size);
+    animateCounter(DOM.statRows, state.mergedData.length);
 
     applyFilters();
     closeRenameModal();

@@ -379,6 +379,34 @@ h1 { font-size: 1.3rem; font-weight: 700; letter-spacing: -0.02em; }
 .avg-cell { font-weight: 800; color: var(--primary); }
 .class-cell { font-weight: 600; color: hsl(280,70%,50%); }
 
+/* ---- Pivot Table (Subject Columns) ---- */
+.data-table th, .data-table td { padding: 10px 10px; text-align: center; }
+.data-table td.td-nama { text-align: left; min-width: 180px; white-space: nowrap; position: sticky; left: 36px; background: inherit; z-index: 1; }
+.data-table th.th-nama { text-align: left; min-width: 180px; }
+.data-table th.th-fixed { background: linear-gradient(135deg, hsl(230,30%,96%), hsl(230,25%,94%)); }
+
+.subject-group-header {
+    text-align: center !important;
+    font-size: 0.8rem !important;
+    letter-spacing: 0.02em;
+    border-bottom: 2px solid var(--border) !important;
+    padding: 10px 6px !important;
+}
+.pivot-header-row2 th {
+    font-size: 0.68rem !important;
+    padding: 6px 6px !important;
+    border-bottom: 2px solid var(--border) !important;
+}
+.th-rrt { font-weight: 800 !important; }
+
+/* Alternating subject group backgrounds */
+.subj-even { background-color: rgba(230, 235, 255, 0.35); }
+.subj-odd { background-color: rgba(255, 245, 230, 0.35); }
+thead .subj-even { background-color: rgba(200, 210, 255, 0.5) !important; }
+thead .subj-odd { background-color: rgba(255, 225, 190, 0.5) !important; }
+tbody tr:hover .subj-even { background-color: rgba(230, 235, 255, 0.55); }
+tbody tr:hover .subj-odd { background-color: rgba(255, 245, 230, 0.55); }
+
 /* ---- Table Footer ---- */
 .table-footer { display: flex; align-items: center; justify-content: space-between; padding: 14px 0; font-size: 0.85rem; color: var(--text-muted); }
 .pagination { display: flex; gap: 4px; }
